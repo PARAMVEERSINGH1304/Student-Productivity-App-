@@ -2,23 +2,35 @@ import { useState } from "react"
 
 export default function App() {
   const [tasks, setTasks] = useState([
-    "Complete DBMS Assignment",
-    "Revise Operating System",
-    "Practice DSA Questions"
+    { text: "Complete DBMS Assignment", done: false },
+    { text: "Revise Operating System", done: false },
+    { text: "Practice DSA Questions", done: false }
   ])
 
   const [input, setInput] = useState("")
 
+  // Add task
   function addTask() {
     if (input.trim() === "") return
-    setTasks([...tasks, input])
+    setTasks([...tasks, { text: input, done: false }])
     setInput("")
   }
 
-  function deleteTask(index) {
-    const newTasks = tasks.filter((_, i) => i !== index)
-    setTasks(newTasks)
+  // Toggle done
+  function toggleTask(index) {
+    const updated = [...tasks]
+    updated[index].done = !updated[index].done
+    setTasks(updated)
   }
+
+  // Delete task
+  function deleteTask(index) {
+    setTasks(tasks.filter((_, i) => i !== index))
+  }
+
+  // Progress calculation
+  const completed = tasks.filter(t => t.done).length
+  const progress = tasks.length === 0 ? 0 : (completed / tasks.length) * 100
 
   return (
     <div style={{
@@ -28,13 +40,37 @@ export default function App() {
       fontFamily: "Arial",
       padding: "40px"
     }}>
-      
-      <h1 style={{ fontSize: "40px" }}>
+
+      {/* Title */}
+      <h1 style={{
+        fontSize: "40px",
+        marginBottom: "10px"
+      }}>
         📚 Student Productivity App
       </h1>
 
       <p style={{ color: "#94a3b8" }}>
-        Add and manage your daily tasks 🚀
+        Track tasks, stay focused, and boost productivity 🚀
+      </p>
+
+      {/* Progress Bar */}
+      <div style={{
+        marginTop: "20px",
+        background: "#334155",
+        borderRadius: "20px",
+        height: "18px",
+        overflow: "hidden"
+      }}>
+        <div style={{
+          width: progress + "%",
+          background: "limegreen",
+          height: "100%",
+          transition: "0.3s"
+        }} />
+      </div>
+
+      <p style={{ marginTop: "10px" }}>
+        {Math.round(progress)}% Completed
       </p>
 
       {/* Input Section */}
@@ -42,21 +78,22 @@ export default function App() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Enter a task..."
+          placeholder="Enter a new task..."
           style={{
             padding: "10px",
-            width: "300px",
-            borderRadius: "10px",
+            width: "250px",
+            borderRadius: "8px",
             border: "none",
-            marginRight: "10px"
+            outline: "none"
           }}
         />
 
         <button
           onClick={addTask}
           style={{
-            padding: "10px 20px",
-            borderRadius: "10px",
+            padding: "10px 15px",
+            marginLeft: "10px",
+            borderRadius: "8px",
             border: "none",
             background: "#6366f1",
             color: "white",
@@ -68,35 +105,64 @@ export default function App() {
       </div>
 
       {/* Task List */}
-      <div style={{ marginTop: "30px" }}>
-        {tasks.map((task, index) => (
+      <div style={{ marginTop: "25px" }}>
+        {tasks.map((task, i) => (
           <div
-            key={index}
+            key={i}
             style={{
-              background: "#1f2937",
-              padding: "15px",
-              borderRadius: "15px",
-              marginBottom: "10px",
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "center"
+              alignItems: "center",
+              background: "#1f2937",
+              padding: "12px",
+              marginTop: "10px",
+              borderRadius: "12px",
+              transition: "0.2s"
             }}
           >
-            <span>{task}</span>
 
-            <button
-              onClick={() => deleteTask(index)}
-              style={{
-                background: "red",
-                border: "none",
-                color: "white",
-                padding: "5px 10px",
-                borderRadius: "8px",
-                cursor: "pointer"
-              }}
-            >
-              Delete
-            </button>
+            {/* Task text */}
+            <span style={{
+              textDecoration: task.done ? "line-through" : "none",
+              color: task.done ? "#9ca3af" : "white"
+            }}>
+              {task.text}
+            </span>
+
+            {/* Buttons */}
+            <div style={{ display: "flex", gap: "10px" }}>
+
+              {/* Tick button */}
+              <button
+                onClick={() => toggleTask(i)}
+                style={{
+                  background: task.done ? "green" : "#374151",
+                  color: "white",
+                  border: "none",
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  cursor: "pointer"
+                }}
+              >
+                ✔
+              </button>
+
+              {/* Delete button */}
+              <button
+                onClick={() => deleteTask(i)}
+                style={{
+                  background: "red",
+                  color: "white",
+                  border: "none",
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  cursor: "pointer"
+                }}
+              >
+                ❌
+              </button>
+
+            </div>
           </div>
         ))}
       </div>
