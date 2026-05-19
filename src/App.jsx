@@ -1,169 +1,174 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { motion } from "framer-motion"
+
+const API = "http://localhost:5000"
 
 export default function App() {
-  const [tasks, setTasks] = useState([
-    { text: "Complete DBMS Assignment", done: false },
-    { text: "Revise Operating System", done: false },
-    { text: "Practice DSA Questions", done: false }
-  ])
-
+  const [tasks, setTasks] = useState([])
   const [input, setInput] = useState("")
 
-  // Add task
-  function addTask() {
-    if (input.trim() === "") return
-    setTasks([...tasks, { text: input, done: false }])
+  useEffect(() => {
+    fetch(`${API}/tasks`)
+      .then(res => res.json())
+      .then(data => setTasks(data))
+  }, [])
+
+  async function addTask() {
+    if (!input) return
+
+    const res = await fetch(`${API}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: input })
+    })
+
+    const newTask = await res.json()
+    setTasks([...tasks, newTask])
     setInput("")
   }
 
-  // Toggle done
-  function toggleTask(index) {
-    const updated = [...tasks]
-    updated[index].done = !updated[index].done
-    setTasks(updated)
+  async function toggleTask(id) {
+    await fetch(`${API}/tasks/${id}`, { method: "PUT" })
+
+    setTasks(tasks.map(t =>
+      t.id === id ? { ...t, done: !t.done } : t
+    ))
   }
 
-  // Delete task
-  function deleteTask(index) {
-    setTasks(tasks.filter((_, i) => i !== index))
+  async function deleteTask(id) {
+    await fetch(`${API}/tasks/${id}`, { method: "DELETE" })
+
+    setTasks(tasks.filter(t => t.id !== id))
   }
 
-  // Progress calculation
   const completed = tasks.filter(t => t.done).length
-  const progress = tasks.length === 0 ? 0 : (completed / tasks.length) * 100
+  const progress = tasks.length ? (completed / tasks.length) * 100 : 0
 
   return (
     <div style={{
       minHeight: "100vh",
-      background: "linear-gradient(to right, #0f172a, #1e1b4b)",
+      background: "linear-gradient(135deg,#0f172a,#111827,#1e1b4b)",
       color: "white",
-      fontFamily: "Arial",
-      padding: "40px"
+      padding: "30px",
+      fontFamily: "Arial"
     }}>
 
-      {/* Title */}
-      <h1 style={{
-        fontSize: "40px",
-        marginBottom: "10px"
-      }}>
-        📚 Student Productivity App
+      {/* HEADER */}
+      <h1 style={{ textAlign: "center", fontSize: "40px" }}>
+        📚 StudySync Pro
       </h1>
 
-      <p style={{ color: "#94a3b8" }}>
-        Track tasks, stay focused, and boost productivity 🚀
-      </p>
-
-      {/* Progress Bar */}
+      {/* PROGRESS BAR */}
       <div style={{
-        marginTop: "20px",
-        background: "#334155",
+        width: "60%",
+        margin: "20px auto",
+        background: "#1f2937",
+        height: "12px",
         borderRadius: "20px",
-        height: "18px",
         overflow: "hidden"
       }}>
         <div style={{
-          width: progress + "%",
-          background: "limegreen",
+          width: `${progress}%`,
+          background: "linear-gradient(90deg,#22c55e,#06b6d4)",
           height: "100%",
-          transition: "0.3s"
+          transition: "0.5s"
         }} />
       </div>
 
-      <p style={{ marginTop: "10px" }}>
-        {Math.round(progress)}% Completed
+      <p style={{ textAlign: "center" }}>
+        {Math.round(progress)}% Completed 🚀
       </p>
 
-      {/* Input Section */}
-      <div style={{ marginTop: "20px" }}>
+      {/* INPUT */}
+      <div style={{
+        display: "flex",
+        justifyContent: "center",
+        gap: "10px",
+        marginTop: "20px"
+      }}>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Enter a new task..."
+          placeholder="Add a new task..."
           style={{
-            padding: "10px",
-            width: "250px",
-            borderRadius: "8px",
-            border: "none",
-            outline: "none"
+            padding: "12px",
+            width: "300px",
+            borderRadius: "10px",
+            border: "none"
           }}
         />
 
         <button
           onClick={addTask}
           style={{
-            padding: "10px 15px",
-            marginLeft: "10px",
-            borderRadius: "8px",
+            padding: "12px 20px",
+            background: "#22c55e",
             border: "none",
-            background: "#6366f1",
-            color: "white",
-            cursor: "pointer"
+            borderRadius: "10px",
+            cursor: "pointer",
+            fontWeight: "bold"
           }}
         >
-          Add Task
+          ➕ Add
         </button>
       </div>
 
-      {/* Task List */}
-      <div style={{ marginTop: "25px" }}>
-        {tasks.map((task, i) => (
-          <div
-            key={i}
+      {/* TASKS */}
+      <div style={{ marginTop: "30px" }}>
+        {tasks.map(task => (
+          <motion.div
+            key={task.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
             style={{
+              background: "rgba(255,255,255,0.08)",
+              margin: "10px auto",
+              width: "60%",
+              padding: "15px",
+              borderRadius: "15px",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              background: "#1f2937",
-              padding: "12px",
-              marginTop: "10px",
-              borderRadius: "12px",
-              transition: "0.2s"
+              backdropFilter: "blur(10px)"
             }}
           >
 
-            {/* Task text */}
             <span style={{
               textDecoration: task.done ? "line-through" : "none",
-              color: task.done ? "#9ca3af" : "white"
+              fontSize: "18px"
             }}>
               {task.text}
             </span>
 
-            {/* Buttons */}
             <div style={{ display: "flex", gap: "10px" }}>
-
-              {/* Tick button */}
               <button
-                onClick={() => toggleTask(i)}
+                onClick={() => toggleTask(task.id)}
                 style={{
-                  background: task.done ? "green" : "#374151",
-                  color: "white",
+                  background: "#3b82f6",
                   border: "none",
-                  padding: "6px 10px",
-                  borderRadius: "6px",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
                   cursor: "pointer"
                 }}
               >
                 ✔
               </button>
 
-              {/* Delete button */}
               <button
-                onClick={() => deleteTask(i)}
+                onClick={() => deleteTask(task.id)}
                 style={{
-                  background: "red",
-                  color: "white",
+                  background: "#ef4444",
                   border: "none",
-                  padding: "6px 10px",
-                  borderRadius: "6px",
+                  padding: "8px 12px",
+                  borderRadius: "8px",
                   cursor: "pointer"
                 }}
               >
                 ❌
               </button>
-
             </div>
-          </div>
+
+          </motion.div>
         ))}
       </div>
 
